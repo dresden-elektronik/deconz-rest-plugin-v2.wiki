@@ -55,6 +55,8 @@ This is similar to SmartThings device descriptions. The files are rather small. 
 
 This is an example which is more complex than it needs to be, in order to demonstrate some features and ideas. The structure is only a sketch and will likely change a lot.
 
+#### Example IKEA KADRILJ roller blind
+
 ```json
 [
     {
@@ -157,4 +159,77 @@ For convenience simpler functions can be provided, for example the standard wind
 ### Button maps
 
 For switches `state/buttonevent` refers to device specific clusters / attributes. The JSON button maps https://github.com/dresden-elektronik/deconz-rest-plugin/pull/3127 describe the transformations from `Zigbee --> state/buttonevent`. These button maps could be part of the device capabilities file itself to keep everything together.
+
+
+
+### Examples
+
+#### LifeControl MCLH-08 environment sensor
+
+This sensor transports values for carbon monoxide and humidity in non standard ways within the temperature cluster.
+
+```json
+
+{
+    "schema": "devcap1.schema.json",
+    "manufacturer": "$MF_NEXTURN",
+    "modelid": "VOC_Sensor",
+    "product": "MCLH-08 environment sensor",
+    "subdevices": [
+        {
+            "type": "$TYPE_TEMPERATURE_SENSOR",
+            "uuid": [ "$address.ext", "01", "0402"],
+            "items": [
+                {
+                    "item": "state/temperature",
+                    "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0000", "$raw + $config/offset"],
+                },
+                {
+                    "item": "config/offset",
+                    "default": 0,
+                },
+                {
+                    "item": "state/battery",
+                    "parse": ["parseGenericAttr/4", 1, "0x0001", "0x0021", "$raw"]
+                }
+            ],
+            "reporting": [
+                ["report/5", 1, "0x0402", "0x0000", 1, 1800],
+                ["report/5", 1, "0x0001", "0x0021", 5, 3600]                    
+            ]                    
+        },
+        {
+            "type": "$TYPE_TEMPERATURE_SENSOR",
+            "uuid": [ "$address.ext", "01", "0405"],
+            "items": [
+                {
+                    "item": "state/humidity",
+                    "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0001", "Math.min(Math.max(0, $raw + $config/offset), 10000)"],
+                },
+                {
+                    "item": "config/offset",
+                    "default": 0,
+                }
+            ],
+            "reporting": [
+                ["report/5", 1, "0x0402", "0x0001", 1, 1800]    
+            ]                    
+        },
+        {
+            "type": "$TYPE_CARBON_MONOXIDE_SENSOR",
+            "uuid": [ "$address.ext", "01", "0500"],
+            "items": [
+                {
+                    "item": "state/carbonmonoxide",
+                    "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0002", "$raw"],
+                }
+            ],
+            "reporting": [
+                ["report/5", 1, "0x0402", "0x0002", 1, 1800]
+            ]                    
+        }
+    ]
+}
+
+```
 
