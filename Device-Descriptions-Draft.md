@@ -203,7 +203,7 @@ This sensor transports values for carbon monoxide and humidity in non standard w
             ]                    
         },
         {
-            "type": "$TYPE_TEMPERATURE_SENSOR",
+            "type": "$TYPE_HUMIDITY_SENSOR",
             "uuid": [ "$address.ext", "01", "0405"],
             "items": [
                 {
