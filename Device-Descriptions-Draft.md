@@ -17,6 +17,10 @@ Zigbee2MQTT has one large devices.js file.
 
 https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/devices.js
 
+ZHA device handlers of the zigpy project.
+
+https://github.com/zigpy/zha-device-handlers
+
 ### Directory structure
 
 Since the amount of devices grows quickly, there will be many device descriptions. In order to be maintainable  we need to organize these files and preferably prevent "monster" files.
