@@ -179,6 +179,12 @@ This sensor transports values for carbon monoxide and humidity in non standard w
     "manufacturer": "$MF_NEXTURN",
     "modelid": "VOC_Sensor",
     "product": "MCLH-08 environment sensor",
+    "reporting": [
+        ["report/5", 1, "0x0402", "0x0000", 1, 1800],
+        ["report/5", 1, "0x0402", "0x0001", 1, 1800],
+        ["report/5", 1, "0x0402", "0x0002", 1, 1800],
+        ["report/5", 1, "0x0001", "0x0021", 5, 3600]
+    ],
     "subdevices": [
         {
             "type": "$TYPE_TEMPERATURE_SENSOR",
@@ -196,11 +202,7 @@ This sensor transports values for carbon monoxide and humidity in non standard w
                     "item": "state/battery",
                     "parse": ["parseGenericAttr/4", 1, "0x0001", "0x0021", "$raw"]
                 }
-            ],
-            "reporting": [
-                ["report/5", 1, "0x0402", "0x0000", 1, 1800],
-                ["report/5", 1, "0x0001", "0x0021", 5, 3600]                    
-            ]                    
+            ]
         },
         {
             "type": "$TYPE_HUMIDITY_SENSOR",
@@ -214,10 +216,7 @@ This sensor transports values for carbon monoxide and humidity in non standard w
                     "item": "config/offset",
                     "default": 0,
                 }
-            ],
-            "reporting": [
-                ["report/5", 1, "0x0402", "0x0001", 1, 1800]    
-            ]                    
+            ],                
         },
         {
             "type": "$TYPE_CARBON_MONOXIDE_SENSOR",
@@ -227,10 +226,7 @@ This sensor transports values for carbon monoxide and humidity in non standard w
                     "item": "state/carbonmonoxide",
                     "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0002", "$raw"],
                 }
-            ],
-            "reporting": [
-                ["report/5", 1, "0x0402", "0x0002", 1, 1800]
-            ]                    
+            ]
         }
     ]
 }
