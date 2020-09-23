@@ -67,31 +67,35 @@ This is an example which is more complex than it needs to be, in order to demons
         "schema": "devcap1.schema.json",
         "manufacturer": "$MF_IKEA",
         "modelid": "KADRILJ roller blind",
+        "reporting": [
+            ["report/5", 1, "0x0102", "0x0008", 1, 1800],
+            ["report/5", 1, "0x0001", "0x0021", 5, 3600]                    
+        ],
         "subdevices": [
             {
                 "type": "$TYPE_WINDOW_COVERING_DEVICE",
                 "uuid": [ "$address.ext", "01"],
                 "items": [
                   {
-                      "item": "state/lift",
+                      "name": "state/lift",
                       "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw"],
                   },
                   {
-                      "item": "state/open",
+                      "name": "state/open",
                       "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw < 100"],
                   },
                   {
-                      "item": "state/bri",
+                      "name": "state/bri",
                       "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw * 254 / 100"],
                       "deprecated": "2020-04-08"
                   },
                   {
-                      "item": "state/on",
+                      "name": "state/on",
                       "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw < 100"],
                       "deprecated": "2020-04-08"
                   },
                   {
-                      "item": "state/battery",
+                      "name": "state/battery",
                       "parse": ["parseGenericAttr/4", 1, "0x0001", "0x0021", "$raw"]
                   }
                 ],
@@ -100,11 +104,7 @@ This is an example which is more complex than it needs to be, in order to demons
                     ["stop", "windowCoveringStop/0"],
                     ["open", "windowCoveringOpen/1", 0],
                     ["close", "windowCoveringClose/1", 100]
-                ],
-                "reporting": [
-                    ["report/5", 1, "0x0102", "0x0008", 1, 1800],
-                    ["report/5", 1, "0x0001", "0x0021", 5, 3600]                    
-                ]                    
+                ]
             }
         ]
     }
@@ -191,15 +191,15 @@ This sensor transports values for carbon monoxide and humidity in non standard w
             "uuid": [ "$address.ext", "01", "0402"],
             "items": [
                 {
-                    "item": "state/temperature",
+                    "name": "state/temperature",
                     "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0000", "$raw + $config/offset"],
                 },
                 {
-                    "item": "config/offset",
+                    "name": "config/offset",
                     "default": 0,
                 },
                 {
-                    "item": "state/battery",
+                    "name": "state/battery",
                     "parse": ["parseGenericAttr/4", 1, "0x0001", "0x0021", "$raw"]
                 }
             ]
@@ -209,11 +209,11 @@ This sensor transports values for carbon monoxide and humidity in non standard w
             "uuid": [ "$address.ext", "01", "0405"],
             "items": [
                 {
-                    "item": "state/humidity",
+                    "name": "state/humidity",
                     "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0001", "Math.min(Math.max(0, $raw + $config/offset), 10000)"],
                 },
                 {
-                    "item": "config/offset",
+                    "name": "config/offset",
                     "default": 0,
                 }
             ],                
@@ -223,7 +223,7 @@ This sensor transports values for carbon monoxide and humidity in non standard w
             "uuid": [ "$address.ext", "01", "0500"],
             "items": [
                 {
-                    "item": "state/carbonmonoxide",
+                    "name": "state/carbonmonoxide",
                     "parse": ["parseGenericAttr/4", 1, "0x0402", "0x0002", "$raw"],
                 }
             ]
