@@ -233,3 +233,89 @@ This sensor transports values for carbon monoxide and humidity in non standard w
 
 ```
 
+#### Xiaomi
+
+##### Vibration sensor DJT11LM
+
+```
+["parseXiaomiSpecialAttr/4", "tag", "struct index", "datatype", "expression"]
+```
+Extracts the specified attribute from a Xiaomi special report and transforms it via expression.
+
+```
+["parseXiaomiVibration/0"],
+```
+
+Extracts the orientation of the sensor from the door lock cluster report attribute 0x0508. The extra function is needed since the math can't be done in QJSEngine, which doesn't support integer arithmetic via `BigInt` that is needed for some operations on the 48-bit tild attribute.
+
+The `awake` array describes events when the device is awake in the sense that commands can be send to it. For the Xiaomi sensor this is the case only after the hourly special report command is received. When the scheduler receives an `event/awake` it can transmit outstanding commands, for configuration or queries.
+
+**Todo:** Cache the received raw device value, so that the value given by the REST-API can be written when device becomes awake if needed. Therefore items need to cache two values 'API value' and 'device value' and need to know the *sync direction* which can be `(api > dev | dev < api | api <-> dev)`.
+
+
+```json
+
+{
+    "schema": "devcap1.schema.json",
+    "manufacturer": "$MF_NEXTURN",
+    "modelid": "lumi.vibration.aq1",
+    "product": "DJT11LM",
+    "awake": [
+        ["received/3", 1, "0x0000", "0xff01"]
+    ],
+    "subdevices": [
+        {
+            "type": "$TYPE_VIBRATION_SENSOR",
+            "uuid": [ "$address.ext", "01", "0101"],
+            "items": [
+                {
+                    "name": "config/battery",
+                    "parse": ["parseXiaomiSpecialAttr/4", "0x01", "0x02", "0x21", "$raw"],
+                },
+                {
+                    "name": "config/temperature",
+                    "parse": ["parseXiaomiSpecialAttr/4", "0x03", "0x00", "0x28", "$raw"],
+                },
+                {
+                    "name": "config/sensitivity",
+                    "parse": ["parseGenericAttr/4", 1, "0x0000", "0xff0d", "$old == 0 ? $raw : $old"],
+                    "write": ["writeGenericZclAttr/6", 1, "0x0000", "0xff0d", "0x20", "0x11F5", "$raw"],
+                },
+                {
+                    "name": "config/sensitivitymax",
+                    "default": 21,
+                },
+                {
+                    "name": "state/orientationX",
+                    "parse": ["parseXiaomiVibration/0"],
+                },
+                {
+                    "name": "state/orientationY",
+                    "parse": ["parseXiaomiVibration/0"],
+                },
+                {
+                    "name": "state/orientationZ",
+                    "parse": ["parseXiaomiVibration/0"],
+                },
+                {
+                    "name": "state/tiltangle",
+                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0503", "$raw"],
+                    "default": 0,
+                },
+                {
+                    "name": "state/vibration",
+                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0055", "$raw == 0x0001"],
+                    "default": false,
+                },
+                {
+                    "name": "state/vibrationstrength",
+                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0505", "$raw >> 16"],
+                    "default": 0,
+                }                
+            ]
+        }
+    ]
+}
+
+```
+
