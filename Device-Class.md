@@ -1,0 +1,58 @@
+This page serves as an overview of the `Device` (DEV) class.
+
+**Work in progress**
+
+## Device class
+
+[device.h](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device.h) [device.cpp](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device.cpp)
+
+### Purpose
+
+The Device class is mostly a generic view of a device which works on dynamic `Resource` and `ResourceItem` instances without knowing what they represent. The most important detail is that this class knows nothing about specific devices. Internally the class is driven by a state machine which reacts to events and can also emit events to the outside world.
+
+The class isn't aware about sleeping end-devices or routers, the knowledge that a device is able to receive comes from the outside via *Awake* and *Poll Events*.
+
+### Dependencies
+
+The class depends only on a few other classes and modules. 
+
+- `Resource` as base class and to reference sub devices, which are just seen as Resource instances;
+- `Event` to interact with other components and provide lose coupling;
+- `deCONZ::Node` to access *Simple Descriptors* and *Node Descriptor*;
+- [Device Access (DA)](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_access_fn.h) module to execute **abstract** Parse, Read and Write functions which can be attached to a `ResourceItem`, [example DDF](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/ikea/kadrilj_blind.json);
+- [ZDP](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/zdp.h) module to query ZDP descriptors during setup;
+
+![Device Dependencies](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_dependencies.png)
+
+Note: There are no dependencies to `DeRestPlugin`, `RestNodeBase`, `Sensor` or `LightNode` classes, even `deCONZ::ApsController` is just an opaque pointer.
+All the class sees, is a device which has sub devices (as `Resource`) and their `ResourceItems`.
+
+### Testing
+
+Beside lose coupling, the minimal dependencies allow easier testing of the class and its behavior of the state machine. In general all `Device` code is kept small and has no functions longer than two screen pages (if it does it is a bug). The goal is to to get close to 100% test coverage, since internally mostly free standing functions are used this becomes straight forward.
+
+Each state and sub states can be tested in isolation.
+
+### State Machine
+
+TODO
+
+### Relation to Device Description Files (DDF)
+
+The `Device` class can only setup a few steps on its own like query ZDP descriptors and ZCL *Basic* Cluster attributes like modelid and manufacturer name. After that DDF files are used to setup the related sub resources.
+
+This is done outside of the `Device` class by a [DDF Loader](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_descriptions.h). First a `Device` sends an *Init Request Event* and waits, later on it receives an *Init Response Event*, at that time all sub device `Resources` and `ResourceItems` are initialized and the `Device` class goes into *Operational/Idle* state.
+
+![Device Description File (DDF) Init](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_init_ddf.png)
+
+
+The [Device Compat](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_compat.cpp) (compatibility) module creates empty `Sensor` and `LightNode` objects and adds them to the respective plugin `sensors` and `nodes` containers. The [DDF Init](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_ddf_init.cpp) module then fills the `ResourceItems` based on the DDF and registers the `Resource` in the `Device`.
+
+This way the "old" code as well as the `Device` can work side by side, albeit the `Device` doesn't know anything about this.
+
+This process can be repeated at any time, for example during development of DDF files they can be reloaded on-the-fly without restarting deCONZ.
+
+### State Change and REST API Functionality
+
+TODO
+
