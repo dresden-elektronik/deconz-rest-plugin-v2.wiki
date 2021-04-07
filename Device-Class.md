@@ -37,6 +37,31 @@ Each state and sub states can be tested in isolation.
 
 TODO
 
+Each state in [device.cpp](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device.cpp) is internaly implemented as a function which acts on `Event` where the entry point is the `Device::handleEvent(Event)`. The current state is therefore just a function pointer to a state function.
+
+```cpp
+void DEV_InitStateHandler(Device *device, const Event &event);
+void DEV_IdleStateHandler(Device *device, const Event &event);
+void DEV_NodeDescriptorStateHandler(Device *device, const Event &event);
+void DEV_ActiveEndpointsStateHandler(Device *device, const Event &event);
+void DEV_SimpleDescriptorStateHandler(Device *device, const Event &event);
+void DEV_BasicClusterStateHandler(Device *device, const Event &event);
+void DEV_GetDeviceDescriptionHandler(Device *device, const Event &event);
+void DEV_BindingHandler(Device *device, const Event &event);
+void DEV_BindingTableVerifyHandler(Device *device, const Event &event);
+void DEV_PollIdleStateHandler(Device *device, const Event &event);
+void DEV_PollNextStateHandler(Device *device, const Event &event);
+void DEV_PollBusyStateHandler(Device *device, const Event &event);
+```
+
+#### High Level View
+
+The following diagram shows the general flow of the state machine. Once the basic setup is done the device enters the *Operating/Idle State* which runs multiple states in parallel — as array of function pointers. Going back to *Init State* can be done at any time, for example when reloading the DDF file. For a already initialized device it takes 3–5&nbsp;milliseconds to go from *Init State* to *Operating/Idle State*.
+
+Other than internal timeouts the timing of the state machine is controlled by events generated from the outside.
+
+![Device State Machine](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_state_machine.png)
+
 ### Relation to Device Description Files (DDF)
 
 The `Device` class can only setup a few steps on its own like query ZDP descriptors and ZCL *Basic* Cluster attributes like modelid and manufacturer name. After that DDF files are used to setup the related sub resources.
