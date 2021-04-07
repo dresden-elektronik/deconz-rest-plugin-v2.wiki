@@ -1,25 +1,24 @@
-This page serves as an overview of the `Device` (DEV) class.
+This page serves as an overview of the `Device` class.
 
 **Work in progress**
 
-## Device class
-
 [device.h](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device.h) [device.cpp](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device.cpp)
 
-### Purpose
+## Purpose
 
-The Device class is mostly a generic view of a device which works on dynamic `Resource` and `ResourceItem` instances without knowing what they represent. The most important detail is that this class knows nothing about specific devices. Internally the class is driven by a state machine which reacts to events and can also emit events to the outside world.
+The class has a generic view of a device which works on dynamic `Resource` and `ResourceItem` instances without knowing what they represent. The most important detail is that this class knows nothing about specific devices. Internally the class is driven by a state machine which reacts to events and can also emit events to the outside world.
 
-The class isn't aware about sleeping end-devices or routers, the knowledge that a device is able to receive comes from the outside via *Awake* and *Poll Events*.
+The class isn't aware about sleeping end-devices or routers, the knowledge that a device is able to receive commands comes from the outside via *Awake* and *Poll Events*.
 
-### Dependencies
+## Dependencies
 
 The class depends only on a few other classes and modules. 
 
 - `Resource` as base class and to reference sub devices, which are just seen as Resource instances;
 - `Event` to interact with other components and provide lose coupling;
 - `deCONZ::Node` to access *Simple Descriptors* and *Node Descriptor*;
-- [Device Access (DA)](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_access_fn.h) module to execute **abstract** Parse, Read and Write functions which can be attached to a `ResourceItem`, [example DDF](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/ikea/kadrilj_blind.json);
+- [Device Access (DA)](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_access_fn.h) module to execute **abstract** Parse, Read and Write functions which can be attached to a `ResourceItem`.  
+  Examples: [IKEA KADRILJ DDF](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/ikea/kadrilj_blind.json), [state/on item](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/generic/items/state_on_item.json);
 - [ZDP](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/zdp.h) module to query ZDP descriptors during setup;
 
 ![Device Dependencies](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_dependencies.png)
@@ -27,13 +26,13 @@ The class depends only on a few other classes and modules.
 Note: There are no dependencies to `DeRestPlugin`, `RestNodeBase`, `Sensor` or `LightNode` classes, even `deCONZ::ApsController` is just an opaque pointer.
 All the class sees, is a device which has sub devices (as `Resource`) and their `ResourceItems`.
 
-### Testing
+## Testing
 
 Beside lose coupling, the minimal dependencies allow easier testing of the class and its behavior of the state machine. In general all `Device` code is kept small and has no functions longer than two screen pages (if it does it is a bug). The goal is to to get close to 100% test coverage, since internally mostly free standing functions are used this becomes straight forward.
 
 Each state and sub states can be tested in isolation.
 
-### State Machine
+## State Machine
 
 TODO
 
@@ -54,7 +53,7 @@ void DEV_PollNextStateHandler(Device *device, const Event &event);
 void DEV_PollBusyStateHandler(Device *device, const Event &event);
 ```
 
-#### High Level View
+### High Level View
 
 The following diagram shows the general flow of the state machine. Once the basic setup is done the device enters the *Operating/Idle State* which runs multiple states in parallel — as array of function pointers. Going back to *Init State* can be done at any time, for example when reloading the DDF file. For a already initialized device it takes 3–5&nbsp;milliseconds to go from *Init State* to *Operating/Idle State*.
 
@@ -62,7 +61,7 @@ Other than internal timeouts the timing of the state machine is controlled by ev
 
 ![Device State Machine](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_state_machine.png)
 
-### Relation to Device Description Files (DDF)
+## Relation to Device Description Files (DDF)
 
 The `Device` class can only setup a few steps on its own like query ZDP descriptors and ZCL *Basic* Cluster attributes like modelid and manufacturer name. After that DDF files are used to setup the related sub resources.
 
@@ -77,7 +76,7 @@ This way the "old" code as well as the `Device` can work side by side, albeit th
 
 This process can be repeated at any time, for example during development of DDF files they can be reloaded on-the-fly without restarting deCONZ.
 
-### State Change and REST API Functionality
+## State Change and REST API Functionality
 
 TODO
 
