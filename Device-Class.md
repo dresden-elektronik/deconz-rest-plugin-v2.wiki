@@ -61,6 +61,17 @@ Other than internal timeouts the timing of the state machine is controlled by ev
 
 ![Device State Machine](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_state_machine.png)
 
+Diagram source: [device_bindings.puml](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/blob/master/arch/diagrams/device_state_machine.puml)
+
+### Bindings Sub State Machine
+
+ZDP binding and ZCL reporting configuration is maintained during the full life cycle of the device.
+Discussion in [issues/6](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/issues/6)
+
+![Binding State Machine](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_bindings.png)
+
+Diagram source: [device_bindings.puml](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/blob/master/arch/diagrams/device_bindings.puml)
+
 ## Relation to Device Description Files (DDF)
 
 The `Device` class can only setup a few steps on its own like query ZDP descriptors and ZCL *Basic* Cluster attributes like modelid and manufacturer name. After that DDF files are used to setup the related sub resources.
