@@ -23,87 +23,83 @@ https://github.com/zigpy/zha-device-handlers
 
 ### Directory structure
 
-Since the amount of devices grows quickly, there will be many device descriptions. In order to be maintainable  we need to organize these files and preferably prevent "monster" files.
-
-Examples:
-
-1. One file per vendor
-
-```
-devices/
-     ikea.json
-     philips.json
-     xiaomi.json
-```
-This is tricky, since some files will become monsters rather quickly (just think of Xiaomi alone).
-
-2. One folder per vendor and files per product or product category
+Since the amount of devices is expected to grow quickly, over time there will be hundreds of device descriptions. In order to be maintainable they need to be organized with the aim to prevent "monster" files. The current implementation uses one directory per vendor and one file per product:
 
 ```
 devices/
     generic/
+        items/
     ikea/
         motion-sensor.json
-        button5-remote.json
-        fyrtur-blind.json
+        button5-remote1.json
+        button5-remote2.json
+        e27_cws_opal_600lm_light.json
+        gu10_ws_400lm_light.json
+        kadrilj_blind.json
     philips/
-        motion-sensor.json
-        dimmer-switch.json
+        sml001_motion_sensor.json
+        dimmer_switch.json
     sunricher/
         dimmer.json
 ```
 
-This is similar to SmartThings device descriptions. The files are rather small. Note that one file may contain one or multiple device descriptions. The REST-API plugin can load these files by traversing through the directory tree and even hot reload them when a file changes.
+This is similar to SmartThings device descriptions. The DDF files are rather small. Note that one file may contain one or multiple device descriptions. The REST-API plugin can load these files by traversing through the directory tree and even hot reload them when a file changes.
 
 ### JSON Capabilities file
 
-This is an example which is more complex than it needs to be, in order to demonstrate some features and ideas. The structure is only a sketch and will likely change a lot.
+The following example demonstrates some features and ideas. The structure is work in progress and will likely change in future versions.
 
 #### Example IKEA KADRILJ roller blind
+
+Source: [devices/ikea/kadrilj_blind.json](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/ikea/kadrilj_blind.json)
 
 ```json
 [
     {
         "schema": "devcap1.schema.json",
+        "doc:path": "ikea/kadrilj_roller_blind.md",
+        "doc:hdr": "KADRILJ roller blind",
         "manufacturer": "$MF_IKEA",
         "modelid": "KADRILJ roller blind",
-        "reporting": [
-            ["report/5", 1, "0x0102", "0x0008", 1, 1800],
-            ["report/5", 1, "0x0001", "0x0021", 5, 3600]                    
-        ],
+        "product": "E1752-140",
+        "status": "Bronze",
+        "supportsMgmtBind": true,
+        "sleeper": false,
         "subdevices": [
             {
                 "type": "$TYPE_WINDOW_COVERING_DEVICE",
-                "uuid": [ "$address.ext", "01"],
+                "restapi": "/lights",
+                "uuid": ["$address.ext", "0x01"],
                 "items": [
-                  {
-                      "name": "state/lift",
-                      "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw"],
-                  },
-                  {
-                      "name": "state/open",
-                      "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw < 100"],
-                  },
-                  {
-                      "name": "state/bri",
-                      "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw * 254 / 100"],
-                      "deprecated": "2020-04-08"
-                  },
-                  {
-                      "name": "state/on",
-                      "parse": ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw < 100"],
-                      "deprecated": "2020-04-08"
-                  },
-                  {
-                      "name": "state/battery",
-                      "parse": ["parseGenericAttr/4", 1, "0x0001", "0x0021", "$raw"]
-                  }
+                    {
+                        "name": "state/lift",
+                        "parse": {"cl": "0x0102", "at": "0x0008", "eval": "Item.val = Attr.val"}
+                    },
+                    {
+                        "name": "state/open",
+                        "parse": {"cl": "0x0102", "at": "0x0008", "eval": "Item.val = Attr.val < 100"}
+                    },
+                    {
+                        "name": "state/reachable"
+                    },
+                    {
+                        "name": "state/bri",
+                        "description": "The lift state in earlier versions, use <code class=\"api-attribute\">lift</code> instead.",
+                        "parse": {"cl": "0x0102", "at": "0x0008", "eval": "Item.val = Attr.val * 254 / 100"},
+                        "deprecated": "2020-04-08"
+                    },
+                    {
+                        "name": "state/on",
+                        "description": "The open state in earlier versions, use <code class=\"api-attribute\">open</code> instead.",
+                        "parse": {"cl": "0x0102", "at": "0x0008", "eval": "Item.val = Attr.val < 100"},
+                        "deprecated": "2020-04-08"
+                    }
                 ],
                 "commands": [
-                    ["lift", "windowCoveringLift/4", 1, "0x0102", "0x0008", "100 - $val"],
-                    ["stop", "windowCoveringStop/0"],
-                    ["open", "windowCoveringOpen/1", 0],
-                    ["close", "windowCoveringClose/1", 100]
+                    {"cmd": "lift", "fn": "windowCoveringLift", "ep": 1, "cl": "0x0102", "at": "0x0008", "eval": "100 - Item.val"},
+                    {"cmd": "stop", "fn": "windowCoveringStop"},
+                    {"cmd": "open", "fn": "windowCoveringOpen"},
+                    {"cmd": "close", "fn": "windowCoveringClose"}
                 ]
             }
         ]
@@ -127,26 +123,24 @@ Each device description can be validated against a JSON schema to prevent errors
 
 #### Parsing Zigbee messages
 
-The `parse` key references a function which can be specified to parse and transform an incoming APSDE-DATA.indication and derive the `ResourceItem` value from it. Often the generic parse function is sufficient for example the item `state/bri` is parameterized as  ` ["parseGenericAttr/4", 1, "0x0102", "0x0008", "$raw * 254 /100"]` which means:
+The `parse` key references a function which can be specified to parse and transform an incoming APSDE-DATA.indication and derive the `ResourceItem` value from it. Often the generic parse function is sufficient for example the item `state/bri` is parameterized as
 
-* Use the C++ function `parseGenericAttr/4`;
-* Whenever a ZCL read or report command is received for:
+    "parse": {"fn": "zcl", "ep": 1, "cl": "0x0102", "at": "0x0008", "eval": "Item.val = Attr.val * 254 / 100"}
+
+which means:
+
+* Use the C++ parse function `zcl` (the `"fn": "zcl"` key is optional since it's the default if ommited);
+* Whenever a ZCL read response or report command is received for:
   Endpoint 1, Cluster 0x0102, containing the attribute 0x0008;
-* Parse the value and evaluate the expression `$raw * 254 /100` where `$raw` is replaced with the received raw value. The result will be the new value of the `ResourceItem` related events will be fired automatically.
+* Parse the value and evaluate the expression `Item.val = Attr.val * 254 / 100` where `Item` and `Attr` are accessors to the `ResourceItem` and `deCONZ::ZclAttribute` within the Javascript engine. The result will be the new value of the `ResourceItem` and related events are fired automatically.
 
-**Note:** The `/4` arity is given so that the parser can verify the number of arguments and do other fancy stuff — this was borrowed from Erlang.
-
-For items like `RAttrModelId` and `RAttrManufacturerName` these definitions are generated automatically, but can be overwritten if needed. For example `state/battery` is device depended.
-
-When loading the device capabilities file, the {Endpoint, ClusterId, AttributeId, ManufacturerCode = 0x0000} will be set as members within the `ResourceItem`.
-
-**Note:** Math expressions are evaluated via `QJSEngine`.
+**Note:** Javascript expressions are evaluated via `QJSEngine`.
 
 ##### Simplify parsing
 
-The `parseGenericAttr/4` function can be applied in many cases but we should also introduce simpler functions for common cases like `"parse": ["parseWindowCoveringLift/1", "$raw"]` , since the remaining parameters can be figured out by the plugin.
+The `{"parse": { "fn": "zcl", ... }}` function can be applied in many cases but specialized functions for other cases like `{"parse": { "fn": "xiaomi:special", ... }}`, which can simplify certain tasks.
 
-We may provide default parse function for certain `ResoureItems` in that case specifying a `parse` function can be omitted completely.
+In some cases there are default parse functions for certain `ResoureItems` for which specifying a `parse` function can be omitted completely. Example: [generic/items/attr_modelid_item.json](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/generic/items/attr_modelid_item.json)
 
 #### Commands
 
@@ -154,11 +148,11 @@ Commands reference C++ functions which will be called via the REST-API. Similar 
 
 For some devices the standard functions don't fit and alternate commands can be specified to carry out the same task. For example the Xiaomi curtain motor uses non standard interface to change the `state/lift` value, here a
 
- `["lift", "xiaomiWindowCoveringLift/4", 1, "0x0102", "0x0008", "100 - $val"]` could be specified.
+ `{"cmd": "lift", "fn": "xiaomiWindowCoveringLift", "ep": 1, "cl": "0x0102", "at": "0x0008", "eval": "100 - Item.val"}` could be specified.
 
 For convenience simpler functions can be provided, for example the standard window covering lift function can be specified as:
 
-`["lift", "windowCoveringLift/1", "$val"]`  since in most cases the {Endpoint, ClusterId, AttributeId} parameters can figured out automatically. In the example above the `windowCoveringStop/0` is such a case. The goal should be to figure out functions which need as little parameters as possible to keep the device description files as simple as possible.
+`{"cmd": "lift", "fn": "windowCoveringLift", "eval": "Item.val"}` since often the {Endpoint, ClusterId, AttributeId} parameters can figured out automatically. In the example above the `windowCoveringStop` is such a case. The goal should be to figure out functions which need as little parameters as possible to keep the device description files as simple as possible.
 
 ### Button maps
 
@@ -238,17 +232,11 @@ This sensor transports values for carbon monoxide and humidity in non standard w
 ##### Vibration sensor DJT11LM
 
 ```
-["parseXiaomiSpecialAttr/4", "tag", "struct index", "datatype", "expression"]
+{"fn": "xiaomi:special", "at": <attribute id>: "idx": <tag/struct index>, "eval": <expression>}
 ```
 Extracts the specified attribute from a Xiaomi special report and transforms it via expression.
 
-```
-["parseXiaomiVibration/0"],
-```
-
-Extracts the orientation of the sensor from the door lock cluster report attribute 0x0508. The extra function is needed since the math can't be done in QJSEngine, which doesn't support integer arithmetic via `BigInt` that is needed for some operations on the 48-bit tild attribute.
-
-The `awake` array describes events when the device is awake in the sense that commands can be send to it. For the Xiaomi sensor this is the case only after the hourly special report command is received. When the scheduler receives an `event/awake` it can transmit outstanding commands, for configuration or queries.
+The `awake` key describes events when the device is awake in the sense that commands can be send to it. For the Xiaomi sensor this is the case only after the hourly special report command is received. When the scheduler receives an `event/awake` it can transmit outstanding commands, for configuration or queries.
 
 The `restapi` key determines on which REST-API endpoints a sub-device is available. It it also used to create LighNodes and SensorNodes for v1 compatibility.
 
@@ -261,12 +249,14 @@ The `fingerprint` object is used for SensorNodes to support the same internal lo
 
 {
     "schema": "devcap1.schema.json",
-    "manufacturer": "$MF_LUMI",
+    "doc:path": "xiaomi/aq_vibration_sensor.md",
+    "doc:hdr": "Vibration sensor DJT11LM",
+    "manufacturername": "$MF_LUMI",
     "modelid": "lumi.vibration.aq1",
     "product": "DJT11LM",
-    "awake": [
-        ["received/3", 1, "0x0000", "0xff01"]
-    ],
+    "status": "Bronze",
+    "sleeper": true,
+    "md:known_issues": [ "xiaomi_known_issues1.md" ],
     "subdevices": [
         {
             "type": "$TYPE_VIBRATION_SENSOR",
@@ -275,51 +265,120 @@ The `fingerprint` object is used for SensorNodes to support the same internal lo
             "fingerprint": { "profile": "0x0104", "device": "0x000a", "endpoint": "0x01", "in": ["0x0101"] },
             "items": [
                 {
+                    "name": "attr/lastseen"
+                },
+                {
+                    "name": "attr/manufacturername"
+                },
+                {
+                    "name": "attr/modelid"
+                },
+                {
+                    "name": "attr/name"
+                },
+                {
+                    "name": "attr/swversion",
+                    "read": {"cl": "0x0000", "at": "0x0006"},
+                    "parse": {"cl": "0x0000", "at": "0x0006", "eval": "Item.val = Attr.val"}
+                },
+                {
+                    "name": "attr/type"
+                },
+                {
+                    "name": "attr/uniqueid"
+                },
+                {
+                    "name": "config/on"
+                },
+                {
+                    "name": "config/reachable"
+                },
+                {
+                    "name": "config/pending"
+                },
+                {
                     "name": "config/battery",
-                    "parse": ["parseXiaomiSpecialAttr/4", "0x01", "0x02", "0x21", "$raw"],
+                    "parse": {"fn": "xiaomi:special", "at": "0xff01", "idx": "0x01", "script": "xiaomi_battery.js"},
                     "awake": true
                 },
                 {
                     "name": "config/temperature",
-                    "parse": ["parseXiaomiSpecialAttr/4", "0x03", "0x00", "0x28", "$raw"]
+                    "parse": {"fn": "xiaomi:special", "at": "0xff01", "idx": "0x03", "eval": "Item.val = Attr.val * 100"}
                 },
                 {
                     "name": "config/sensitivity",
-                    "parse": ["parseGenericAttr/4", 1, "0x0000", "0xff0d", "$old == 0 ? $raw : $old"],
-                    "write": ["writeGenericZclAttr/6", 1, "0x0000", "0xff0d", "0x20", "0x11F5", "$raw"]
+                    "read": {"cl": "0x0000", "at": "0xff0d", "mf": "0x11F5"},
+                    "parse": {"cl": "0x0000", "at": "0xff0d", "eval": "Item.val == 0 ? Item.val = Attr.val : Item.val"},
+                    "write": {"cl": "0x0000", "at": "0xff0d",  "dt": "0x20", "mf": "0x11F5", "eval": "Item.val"},
+                    "values": [
+                        ["low", 21], ["medium", 11], ["high", 1]
+                    ],
+                    "default": 1
                 },
                 {
                     "name": "config/sensitivitymax",
                     "default": 21
                 },
                 {
+                    "name": "state/orientation"
+                },
+                {
                     "name": "state/orientation_x",
-                    "parse": ["parseXiaomiVibration/0"]
+                    "parse": {"cl": "0x0101", "at": "0x0508", "script": "aq1_vibration_sensor_orientation.js"}
                 },
                 {
-                    "name": "state/orientation_y",
-                    "parse": ["parseXiaomiVibration/0"]
+                    "name": "state/orientation_y"
                 },
                 {
-                    "name": "state/orientation_z",
-                    "parse": ["parseXiaomiVibration/0"]
+                    "name": "state/orientation_z"
                 },
                 {
                     "name": "state/tiltangle",
-                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0503", "$raw"],
+                    "parse": {"cl": "0x0101", "at": "0x0503", "eval": "Item.val = Attr.val"},
                     "default": 0
                 },
                 {
                     "name": "state/vibration",
-                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0055", "$raw == 0x0001"],
+                    "parse": {"cl": "0x0101", "at": "0x0055", "eval": "if (Attr.val == 1) { Item.val = true; }"},
+                    "comment": "TODO durationDue needs to be a ResourceItem",
                     "default": false
                 },
                 {
                     "name": "state/vibrationstrength",
-                    "parse": ["parseGenericAttr/4", 1, "0x0101", "0x0505", "$raw >> 16"],
+                    "parse": {"cl": "0x0101", "at": "0x0505", "eval": "Item.val = Attr.val >> 16"},
                     "default": 0
+                },
+                {
+                    "name": "state/lastupdated"
                 }
-            ]
+            ],
+            "example": {
+                "config": {
+                    "battery": 95,
+                    "on": true,
+                    "pending": [],
+                    "reachable": true,
+                    "sensitivity": 1,
+                    "sensitivitymax": 21,
+                    "temperature": 2800
+                },
+                "lastseen": "2020-12-29T22:03Z",
+                "manufacturername": "LUMI",
+                "modelid": "lumi.vibration.aq1",
+                "name": "Vibration Sensor",
+                "state": {
+                    "lastupdated": "2020-12-29T22:02:50.534",
+                    "orientation": [
+                        81, 1, 9
+                    ],
+                    "tiltangle": 84,
+                    "vibration": false,
+                    "vibrationstrength": 11
+                },
+                "swversion": "20180130",
+                "type": "ZHAVibration",
+                "uniqueid": "00:15:8d:00:02:af:95:f9-01-0101"
+            }
         }
     ]
 }
