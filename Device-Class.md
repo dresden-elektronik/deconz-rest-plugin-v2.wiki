@@ -29,9 +29,11 @@ All the class sees, is a device which has sub devices (as `Resource`) and their 
 
 ## Testing
 
-Beside lose coupling, the minimal dependencies allow easier testing of the class and its behavior of the state machine. In general all `Device` code is kept small and has no functions longer than two screen pages (if it does it is a bug). The goal is to to get close to 100% test coverage, since internally mostly free standing functions are used this becomes straight forward.
+Beside loose coupling, the minimal dependencies allow easier testing of the class and its behaviour of the state machine. In general all `Device` code is kept small and has no functions longer than two screen pages (if it does it is a bug). The goal is to get close to 100% test coverage, since internally mostly free standing functions are used this becomes straight forward.
 
-Each state and sub states can be tested in isolation.
+First steps to test the Device class behaviour can be found in [001-device-1.cpp](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/tests/001-device-1.cpp).
+
+Each state and sub states can be tested in isolation as well as the complete tasks like device pairing.
 
 ## State Machine
 
