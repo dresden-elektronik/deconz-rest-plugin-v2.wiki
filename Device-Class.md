@@ -19,7 +19,8 @@ The class depends only on a few other classes and modules.
 - `deCONZ::Node` to access *Simple Descriptors* and *Node Descriptor*;
 - [Device Access (DA)](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_access_fn.h) module to execute **abstract** Parse, Read and Write functions which can be attached to a `ResourceItem`.  
   Examples: [IKEA KADRILJ DDF](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/ikea/kadrilj_blind.json), [state/on item](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/devices/generic/items/state_on_item.json);
-- [ZDP](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/zdp.h) module to query ZDP descriptors during setup;
+- [ZDP](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/zdp/zdp.h) module to query ZDP descriptors during setup;
+- [ZCL](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/zcl/zcl.h) module to query ZCL *Basic Cluster* attributes during setup.
 
 ![Device Dependencies](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_dependencies.png)
 
