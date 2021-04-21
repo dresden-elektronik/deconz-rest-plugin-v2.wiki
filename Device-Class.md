@@ -66,7 +66,7 @@ Diagram source: [device_bindings.puml](https://github.com/dresden-elektronik/dec
 
 #### Node Descriptor State
 
-The following diagram shows how error handling for ZDP Requests is done, the same principle applies for Active Endpoints and Simple Descriptors states.
+The following diagram shows how error handling for ZDP Requests is done in the `DEV_NodeDescriptorStateHandler()` state function, the same principle applies for Active Endpoints and Simple Descriptors states.
 
 ![Node Descriptor State](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_state_node_descriptor.png)
 
