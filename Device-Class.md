@@ -64,6 +64,14 @@ Other than internal timeouts the timing of the state machine is controlled by ev
 
 Diagram source: [device_bindings.puml](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/blob/master/arch/diagrams/device_state_machine.puml)
 
+#### Node Descriptor State
+
+The following diagram shows how error handling for ZDP Requests is done, the same principle applies for Active Endpoints and Simple Descriptors states.
+
+![Node Descriptor State](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_state_node_descriptor.png)
+
+Diagram source: [device_state_node_descriptor.puml](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/blob/master/arch/diagrams/device_state_node_descriptor.puml)
+
 ### Bindings Sub State Machine
 
 ZDP binding and ZCL reporting configuration is maintained during the full life cycle of the device.
