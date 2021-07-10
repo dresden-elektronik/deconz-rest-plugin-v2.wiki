@@ -85,7 +85,7 @@ Diagram source: [device_bindings.puml](https://github.com/dresden-elektronik/dec
 
 The `Device` class can only setup a few steps on its own like query ZDP descriptors and ZCL *Basic* Cluster attributes like modelid and manufacturer name. After that DDF files are used to setup the related sub resources.
 
-This is done outside of the `Device` class by a [DDF Loader](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_descriptions.h). First a `Device` sends an *Init Request Event* and waits, later on it receives an *Init Response Event*, at that time all sub device `Resources` and `ResourceItems` are initialized and the `Device` class goes into *Operational/Idle* state.
+This is done outside of the `Device` class by a [DDF Loader](https://github.com/manup/deconz-rest-plugin/blob/device_descriptions/device_descriptions.h). First a `Device` sends an `REventDDFInitRequest` event and waits, later on it receives an `REventDDFInitResponse` event, at that time all sub device `Resources` and `ResourceItems` are initialized and the `Device` class goes into *Operational/Idle* state.
 
 ![Device Description File (DDF) Init](https://github.com/dresden-elektronik/deconz-rest-plugin-v2/raw/master/arch/diagrams/device_init_ddf.png)
 
